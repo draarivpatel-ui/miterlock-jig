@@ -2,7 +2,7 @@
 
 MiterLock 45/90 is a zero-hardware printable corner clamping and miter alignment jig for small frame, box, and cabinet glue-ups. The one-piece L body carries integral 90 degree reference fences, an open glue-squeezeout relief pocket, a 45 degree miter check shoulder, and two bed-open dovetail wedge tracks. Two identical printed wedges clamp 12 to 25 mm stock across the 30 mm workpiece channels without screws, springs, bushings, or metal inserts.
 
-The project is a draft entry for the third MakerWorld Jigs Contest. The indexed contest context lists a Bambu Lab H2S plus `$1,990` in prizes and a Jan 11, 2027 closing date. Confirm the live contest rules before publication.
+The project is a draft entry for the Jigs Design Challenge. The indexed contest context lists a Bambu Lab H2S as the Best Overall prize and `$1,990` as the gift-card prize total, with a Jan 11, 2027 closing date. Confirm the live contest rules before publication.
 
 ## What is included
 
@@ -40,7 +40,7 @@ Requires Python 3 with the `numpy` and `manifold3d` packages. The shipped STL fi
 python3 cad/generate_miterlock.py
 ```
 
-The generator validates manifold edge pairing, winding consistency, positive signed volume, connected-body state, zero below-plane geometry, build-plate bounds, and exact boolean interference before writing the files. The nominal assembly reports 0.0 mm3 overlap for body-to-horizontal-wedge, body-to-vertical-wedge, and wedge-to-wedge intersections.
+The generator validates manifold edge pairing, winding consistency, positive signed volume, connected-body state, zero below-plane geometry, build-plate bounds, and exact boolean interference before writing the files. The nominal assembly reports 0.0 mm3 overlap for body-to-horizontal-wedge, body-to-vertical-wedge, and wedge-to-wedge intersections. A separate rigid-body sweep checks the documented thin-end-first insertion stroke in 0.25 mm steps for both arms and also reports 0.0 mm3 overlap. This is CAD collision evidence only, not a measured printed fit.
 
 ## Rebuild the CAD render
 
@@ -50,11 +50,11 @@ Use the exact local Blender invocation documented in `MAKERWORLD_UPLOAD_PACK.md`
 
 | Feature | Value |
 | --- | ---: |
-| Body envelope | 180 x 180 x 20 mm |
+| Body envelope | 180 x 180 mm in plan, 20 mm nominal body height, 22 mm at the raised end lintels |
 | Arm width | 72 mm |
 | Workpiece channel width | 30 mm |
-| Channel length before end bridge | 155 mm |
-| End bridge | 5 mm solid connecting bridge at each far end |
+| Open channel length | 160 mm |
+| End connection | raised corrugated lintels above the wedge insertion path |
 | Stock capacity across channel | 12 to 25 mm |
 | Open gap after stock seats | 18 to 5 mm |
 | Wedge nose protrusion range | 5 to 18 mm |
@@ -75,7 +75,7 @@ The male wedge profile is offset from the mating female roof and back surfaces b
 
 ## Captive alignment fences
 
-The fixed reference faces at `y = 20 mm` and `x = 52 mm` are integral parts of the one-piece body. There is no separate loose fence. The end bridges keep the outer rails connected as one printable body, and the wedge insertion mouths remain open at the far ends of the tracks.
+The fixed reference faces at `y = 20 mm` and `x = 52 mm` are integral parts of the one-piece body. There is no separate loose fence. Raised corrugated lintels reconnect the outer ends above the 16 mm tall wedge path. Their lowest soffit is 16.25 mm, so the complete thin-end-first insertion stroke is open while the body remains one connected printable part.
 
 ## Recommended print profile
 
@@ -97,7 +97,7 @@ Print one wedge and a short body section first when filament or printer calibrat
 
 Open `index.html` in a browser. No server, network, library, install, or build step is required.
 
-The companion includes a scaled SVG body and channel diagram, stock-capacity calculation, wedge taper station calculation, reference-deviation squareness estimate, end-bridge margin, explicit `type="button"` preset controls, a 30 second judge demo, and an `aria-live="polite"` proof card.
+The companion includes a scaled SVG body and channel diagram, stock-capacity calculation, wedge taper station calculation, reference-deviation squareness estimate, stock-length margin, explicit `type="button"` preset controls, a 30 second judge demo, and an `aria-live="polite"` proof card.
 
 ## Verification
 

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import fs from "node:fs";
 import path from "node:path";
@@ -341,7 +342,7 @@ test("both binary STL files are watertight, outward wound, and positive volume",
 
 test("STL bounding boxes, z plane, and shell counts match the design envelopes", () => {
   const cases = [
-    ["miterlock_square_body.stl", [0, 180], [0, 180], [0, 20], 1],
+    ["miterlock_square_body.stl", [0, 180], [0, 180], [0, 22], 1],
     ["miterlock_wedge_x2.stl", [0, 204], [0, 25.75], [0, 16], 2],
   ];
   for (const [filename, xRange, yRange, zRange, shells] of cases) {
@@ -392,7 +393,7 @@ test("3MF zero-support plate is valid OPC XML arranged on a 220 mm bed", () => {
   const dimensions = JSON.parse(readText("cad/dimensions.json"));
   const singleWedgeTriangles = dimensions.wedges.single_wedge_mesh_stats.triangles;
   const cases = [
-    ["square body flat on bottom face", [8, 188], [8, 188], [0, 20], dimensions.mesh_stats["miterlock_square_body.stl"].triangles],
+    ["square body flat on bottom face", [8, 188], [8, 188], [0, 22], dimensions.mesh_stats["miterlock_square_body.stl"].triangles],
     ["wedge copy one flat on bottom face", [8, 108], [192, 217.75], [0, 16], singleWedgeTriangles],
     ["wedge copy two flat on bottom face", [112, 212], [192, 217.75], [0, 16], singleWedgeTriangles],
   ];
@@ -417,6 +418,9 @@ test("dimensions.json records engineering clearances, capacity, overlap, and mes
   assert.equal(dimensions.units, "mm");
   assert.deepEqual(dimensions.body.overall_plan_size, [180.0, 180.0]);
   assert.equal(dimensions.body.height, 20.0);
+  assert.equal(dimensions.body.maximum_height_with_end_lintels, 22.0);
+  assert.equal(dimensions.body.raised_end_lintels.clearance_soffit_minimum_z, 16.25);
+  assert.match(dimensions.body.raised_end_lintels.printability, /no horizontal downward surface|without a horizontal downward surface/);
   assert.equal(dimensions.body.workpiece_channel.width, 30.0);
   assert.deepEqual(dimensions.body.workpiece_channel.stock_range, [12.0, 25.0]);
   assert.deepEqual(dimensions.body.workpiece_channel.open_gap_range_after_stock, [5.0, 18.0]);
@@ -486,6 +490,39 @@ test("female and male track profiles carry real 0.25 mm mating clearance", () =>
   assertNear(rearClearance, 0.25, 0.0001, "rear roof clearance mismatch");
   assertNear(frontClearance, 0.25, 0.0001, "front roof clearance mismatch");
   assertNear(backClearance, 0.25, 0.0001, "back wall clearance mismatch");
+});
+
+test("swept rigid insertion boolean check reports 0.0 mm3 collision for both arms", () => {
+  const probe = spawnSync("python3", [path.join("cad", "check_miterlock_motion.py")], {
+    cwd: root,
+    encoding: "utf8"
+  });
+  assert.equal(probe.status, 0, `insertion sweep probe failed: ${probe.stderr}`);
+  const result = JSON.parse(probe.stdout.trim());
+  assert.equal(result.step_mm, 0.25);
+  assert.equal(result.positions_per_arm, 441);
+  assert.equal(result.horizontal_max_intersection_mm3, 0.0);
+  assert.equal(result.vertical_max_intersection_mm3, 0.0);
+  assert.ok(result.minimum_wedge_edge_mm >= 1.2, `wedge still has a sub-1.2 mm union artifact edge: ${result.minimum_wedge_edge_mm}`);
+  assert.deepEqual(result.workpiece_contact_probes.map((item) => [item.stock_thickness_mm, item.open_channel_gap_mm]), [
+    [12, 18],
+    [18, 12],
+    [25, 5]
+  ]);
+  for (const item of result.workpiece_contact_probes) {
+    assert.equal(item.wedge_contact_protrusion_mm, item.open_channel_gap_mm);
+    assert.ok(item.taper_station_mm_from_thin_end >= 0 && item.taper_station_mm_from_thin_end <= 90);
+  }
+
+  const dimensions = JSON.parse(readText("cad/dimensions.json"));
+  const sweep = dimensions.insertion_sweep_validation;
+  assert.equal(sweep.horizontal_max_intersection_mm3, 0.0);
+  assert.equal(sweep.vertical_max_intersection_mm3, 0.0);
+  assert.match(sweep.result, /0\.0 mm3 body-to-wedge overlap at every swept insertion position/);
+  assert.equal(dimensions.body.workpiece_channel.open_length, 160.0);
+  assert.match(dimensions.body.workpiece_channel.open_end, /unobstructed/);
+  assert.match(dimensions.wedges.construction, /single lofted manifold/);
+  assert.equal(dimensions.wedges.throat_ledge_width, 1.2);
 });
 
 test("interactive companion has required offline structure and accessible judge demo", () => {

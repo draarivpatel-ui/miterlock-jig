@@ -110,10 +110,10 @@
     }, layers.static);
 
     el("rect", {
-      x: sx(20), y: sy(20), width: (175 - 20) * SCALE, height: 30 * SCALE, class: "svg-channel",
+      x: sx(20), y: sy(20), width: (180 - 20) * SCALE, height: 30 * SCALE, class: "svg-channel",
     }, layers.static);
     el("rect", {
-      x: sx(22), y: sy(20), width: 30 * SCALE, height: (175 - 20) * SCALE, class: "svg-channel",
+      x: sx(22), y: sy(20), width: 30 * SCALE, height: (180 - 20) * SCALE, class: "svg-channel",
     }, layers.static);
 
     el("rect", {
@@ -144,7 +144,7 @@
     textNode("45 deg shoulder", 10, 12, "svg-label-strong", layers.static, "start");
     textNode("integral fixed fences", 108, 15, "svg-label", layers.static);
     textNode("bed-open dovetail track", 122, 67, "svg-label", layers.static);
-    textNode("5 mm end bridges", 139, 15, "svg-label", layers.static, "start");
+    textNode("raised open-end lintels", 139, 15, "svg-label", layers.static, "start");
   }
 
   function wedgeHorizontalPoints() {

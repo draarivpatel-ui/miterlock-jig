@@ -13,6 +13,16 @@
     ],
     "arm_width": 72.0,
     "height": 20.0,
+    "maximum_height_with_end_lintels": 22.0,
+    "raised_end_lintels": {
+      "count": 2,
+      "start_x_or_y": 173.0,
+      "clearance_soffit_minimum_z": 16.25,
+      "soffit_peak_z": 18.25,
+      "top_z": 22.0,
+      "side_overlap_per_side": 1.0,
+      "printability": "the corrugated lower soffit uses only vertical and exact 45 degree faces, so it reconnects each open channel without a horizontal downward surface"
+    },
     "outer_miter_shoulder": {
       "flat_length_each_edge": 28.0,
       "shoulder_length": 39.598,
@@ -35,8 +45,8 @@
     },
     "workpiece_channel": {
       "width": 30.0,
-      "functional_length_before_end_bridge": 155.0,
-      "end_bridge": "the last 5 mm of each channel is solid so the outer rails remain one connected body; the wedge track insertion mouths stay open",
+      "open_length": 160.0,
+      "open_end": "each channel and dovetail track opens through the outer end plane at 180 mm, so the documented rigid wedge insertion path is unobstructed",
       "horizontal_bounds_y": [
         20.0,
         50.0
@@ -111,7 +121,7 @@
     "back_height": 8.0,
     "depth": 8.0,
     "designed_normal_clearance": 0.25,
-    "clearance_note": "0.25 mm nominal clearance on the mating roof and back surfaces; the bed-open bottom is a bearing plane rather than an enclosed clearance surface"
+    "clearance_note": "0.25 mm nominal clearance on the mating roof and back surfaces; the open mouth throat is not a mating roof surface and the bed-open bottom is a bearing plane rather than an enclosed clearance surface"
   },
   "wedges": {
     "count_in_stl": 2,
@@ -127,10 +137,36 @@
       25.0
     ],
     "capacity_equation": "channel gap = 30 - stock thickness; wedge nose protrusion spans exactly 5 to 18 mm for 25 to 12 mm stock",
+    "construction": "single lofted manifold with a unified mouth throat; no separately unioned rectangular connector and no sub-millimeter union-step artifact",
+    "throat_top_z": 4.5,
+    "throat_ledge_width": 1.2,
+    "workpiece_contact_probes": [
+      {
+        "stock_thickness_mm": 12.0,
+        "open_channel_gap_mm": 18.0,
+        "wedge_contact_protrusion_mm": 18.0,
+        "taper_station_mm_from_thin_end": 90.0,
+        "result": "the tapered nose has a real contact plane exactly matching the open channel gap"
+      },
+      {
+        "stock_thickness_mm": 18.0,
+        "open_channel_gap_mm": 12.0,
+        "wedge_contact_protrusion_mm": 12.0,
+        "taper_station_mm_from_thin_end": 48.461538,
+        "result": "the tapered nose has a real contact plane exactly matching the open channel gap"
+      },
+      {
+        "stock_thickness_mm": 25.0,
+        "open_channel_gap_mm": 5.0,
+        "wedge_contact_protrusion_mm": 5.0,
+        "taper_station_mm_from_thin_end": 0.0,
+        "result": "the tapered nose has a real contact plane exactly matching the open channel gap"
+      }
+    ],
     "single_wedge_mesh_stats": {
-      "triangles": 58,
-      "volume_mm3": 26810.559,
-      "surface_area_mm2": 8734.166,
+      "triangles": 44,
+      "volume_mm3": 26353.5,
+      "surface_area_mm2": 8870.725,
       "connected_shells": 1
     },
     "orientation_note": "both printed wedges are identical; one is used flat in the horizontal arm and the second is rotated 90 degrees in plan for the vertical arm"
@@ -149,6 +185,38 @@
     "wedge_to_wedge_intersection_mm3": 0.0,
     "intersection_method": "manifold3d exact boolean intersection of the generated solids before export",
     "result": "0.0 mm3 overlap for every mating pair in the nominal CAD assembly"
+  },
+  "insertion_sweep_validation": {
+    "path": "thin end first from the open outer end at 180 mm to the nominal assembled position at 70 mm",
+    "step_mm": 0.25,
+    "positions_per_arm": 441,
+    "start_mm": 180.0,
+    "finish_mm": 70.0,
+    "horizontal_max_intersection_mm3": 0.0,
+    "vertical_max_intersection_mm3": 0.0,
+    "result": "0.0 mm3 body-to-wedge overlap at every swept insertion position for both arms",
+    "endpoint_samples": {
+      "horizontal": [
+        {
+          "position_mm": 180.0,
+          "body_intersection_mm3": 0.0
+        },
+        {
+          "position_mm": 70.0,
+          "body_intersection_mm3": 0.0
+        }
+      ],
+      "vertical": [
+        {
+          "position_mm": 180.0,
+          "body_intersection_mm3": 0.0
+        },
+        {
+          "position_mm": 70.0,
+          "body_intersection_mm3": 0.0
+        }
+      ]
+    }
   },
   "tolerances": {
     "wedge_track_clearance": "0.25 mm nominal normal clearance on mating track roof and back surfaces",
@@ -192,9 +260,9 @@
         "bbox_max": [
           188.0,
           188.0,
-          20.0
+          22.0
         ],
-        "triangles": 300
+        "triangles": 468
       },
       {
         "object_name": "wedge copy one flat on bottom face",
@@ -214,7 +282,7 @@
           217.75,
           16.0
         ],
-        "triangles": 58
+        "triangles": 44
       },
       {
         "object_name": "wedge copy two flat on bottom face",
@@ -234,21 +302,21 @@
           217.75,
           16.0
         ],
-        "triangles": 58
+        "triangles": 44
       }
     ]
   },
   "mesh_stats": {
     "miterlock_square_body.stl": {
-      "triangles": 300,
-      "volume_mm3": 217790.816,
-      "surface_area_mm2": 52989.223,
+      "triangles": 468,
+      "volume_mm3": 213827.816,
+      "surface_area_mm2": 51864.193,
       "connected_shells": 1
     },
     "miterlock_wedge_x2.stl": {
-      "triangles": 116,
-      "volume_mm3": 53621.119,
-      "surface_area_mm2": 17468.333,
+      "triangles": 88,
+      "volume_mm3": 52707.0,
+      "surface_area_mm2": 17741.45,
       "connected_shells": 2
     }
   }

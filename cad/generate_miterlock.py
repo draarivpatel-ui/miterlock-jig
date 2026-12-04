@@ -15,7 +15,7 @@ from pathlib import Path
 
 try:
     import numpy as np
-    from manifold3d import CrossSection, FillRule, Manifold, OpType
+    from manifold3d import CrossSection, FillRule, Manifold, Mesh, OpType, triangulate
 except ImportError as exc:
     raise SystemExit("MiterLock generation requires the numpy and manifold3d Python packages") from exc
 
@@ -53,8 +53,23 @@ STOCK_MAX_MM = 25.0
 # printing.
 TRACK_START = 60.0
 TRACK_FUNCTIONAL_END = 180.0
-CHANNEL_BRIDGE_END = 175.0
+# The workpiece channels are open through the same outer end planes as the
+# dovetail tracks. A solid full-height end bridge makes the documented
+# thin-end-first wedge insertion impossible, so raised lintels reconnect the
+# channel sides above the wedge path instead.
+CHANNEL_OPEN_END = TRACK_FUNCTIONAL_END
 TRACK_END_CUT = TRACK_FUNCTIONAL_END + CUTTER_EXTENSION
+
+# Raised corrugated end lintels reconnect the two sides of each open channel
+# without blocking the 16 mm tall wedge nose. Their zigzag soffits are made of
+# exact 45 degree faces, so they add no horizontal downward print surface.
+END_LINTEL_START = 173.0
+END_LINTEL_CLEAR_Z = 16.25
+END_LINTEL_PEAK_Z = 18.25
+END_LINTEL_TOP_Z = 22.0
+END_LINTEL_HALF_WAVE = 2.0
+END_LINTEL_SIDE_OVERLAP = 1.0
+
 TRACK_DEPTH = 8.0
 TRACK_BACK_HEIGHT = 8.0
 TRACK_APEX_DEPTH = 3.0
@@ -87,7 +102,10 @@ WEDGE_TAPER_LENGTH = 90.0
 WEDGE_NOSE_MIN_PROTRUSION = 5.0
 WEDGE_NOSE_MAX_PROTRUSION = 18.0
 WEDGE_NOSE_HEIGHT = 16.0
-WEDGE_BASE_OVERLAP = 1.0
+# Unified throat through the open track mouth. The 1.2 mm top ledge avoids the
+# sub-millimeter union step produced by the earlier separate connector prism.
+WEDGE_THROAT_TOP_Z = 4.5
+WEDGE_THROAT_LEDGE = 1.2
 WEDGE_PRINT_GAP = 4.0
 
 # Nominal assembly positions used only for CAD interference validation.
@@ -246,11 +264,11 @@ def channel_cutters():
     height = BODY_HEIGHT + 2.0 * CUTTER_EXTENSION
     z0 = -CUTTER_EXTENSION
     horizontal = box_at(
-        (CHANNEL_BRIDGE_END - H_CHANNEL_X0, CHANNEL_WIDTH, height),
+        (CHANNEL_OPEN_END - H_CHANNEL_X0, CHANNEL_WIDTH, height),
         (H_CHANNEL_X0, H_CHANNEL_Y0, z0),
     )
     vertical = box_at(
-        (CHANNEL_WIDTH, CHANNEL_BRIDGE_END - V_CHANNEL_Y0, height),
+        (CHANNEL_WIDTH, CHANNEL_OPEN_END - V_CHANNEL_Y0, height),
         (V_CHANNEL_X0, V_CHANNEL_Y0, z0),
     )
     return add_all([horizontal, vertical], "L-shaped workpiece channel cutter")
@@ -278,7 +296,7 @@ def horizontal_track_cutter():
         "horizontal dovetail wedge track cutter",
     )
     connector = box_at(
-        (CHANNEL_BRIDGE_END - TRACK_START, CUTTER_EXTENSION, TRACK_MOUTH_HEIGHT),
+        (CHANNEL_OPEN_END - TRACK_START, CUTTER_EXTENSION, TRACK_MOUTH_HEIGHT),
         (TRACK_START, H_CHANNEL_Y1 - CUTTER_EXTENSION, 0.0),
     )
     return add_all([main, connector], "horizontal dovetail track cutter with mouth connector")
@@ -292,10 +310,51 @@ def vertical_track_cutter():
         "vertical dovetail wedge track cutter",
     )
     connector = box_at(
-        (CUTTER_EXTENSION, CHANNEL_BRIDGE_END - TRACK_START, TRACK_MOUTH_HEIGHT),
+        (CUTTER_EXTENSION, CHANNEL_OPEN_END - TRACK_START, TRACK_MOUTH_HEIGHT),
         (V_CHANNEL_X0, TRACK_START, 0.0),
     )
     return add_all([main, connector], "vertical dovetail track cutter with mouth connector")
+
+
+def corrugated_lintel_profile(across0, across1):
+    """Positive across/z profile with a 45 degree zigzag lower soffit."""
+    bottom = []
+    position = float(across0)
+    z = END_LINTEL_CLEAR_Z
+    direction = 1.0
+    bottom.append((position, z))
+    while position < across1 - 1.0e-9:
+        step = min(END_LINTEL_HALF_WAVE, across1 - position)
+        position += step
+        z += direction * step
+        bottom.append((position, z))
+        direction *= -1.0
+    profile = bottom + [(float(across1), END_LINTEL_TOP_Z), (float(across0), END_LINTEL_TOP_Z)]
+    if abs(END_LINTEL_PEAK_Z - max(point[1] for point in bottom)) > 1.0e-6:
+        raise RuntimeError("corrugated lintel peak height mismatch")
+    return profile
+
+
+def horizontal_end_lintel():
+    across0 = H_CHANNEL_Y0 - END_LINTEL_SIDE_OVERLAP
+    across1 = H_CHANNEL_Y1 + END_LINTEL_SIDE_OVERLAP
+    return extrude_yz(
+        corrugated_lintel_profile(across0, across1),
+        END_LINTEL_START,
+        TRACK_FUNCTIONAL_END,
+        "horizontal raised corrugated end lintel",
+    )
+
+
+def vertical_end_lintel():
+    across0 = V_CHANNEL_X0 - END_LINTEL_SIDE_OVERLAP
+    across1 = V_CHANNEL_X1 + END_LINTEL_SIDE_OVERLAP
+    return extrude_xz(
+        corrugated_lintel_profile(across0, across1),
+        END_LINTEL_START,
+        TRACK_FUNCTIONAL_END,
+        "vertical raised corrugated end lintel",
+    )
 
 
 def build_square_body():
@@ -305,7 +364,11 @@ def build_square_body():
         horizontal_track_cutter(),
         vertical_track_cutter(),
     ]
-    return subtract_all(build_base_body(), cutters, "MiterLock square body")
+    open_body = subtract_all(build_base_body(), cutters, "MiterLock open-channel body")
+    return add_all(
+        [open_body, horizontal_end_lintel(), vertical_end_lintel()],
+        "MiterLock square body with raised open-end lintels",
+    )
 
 
 def wedge_base_profile():
@@ -322,21 +385,85 @@ def wedge_nose_points(max_q):
     ]
 
 
+def wedge_nose_protrusion_at_x(x):
+    if x <= 0.0:
+        return WEDGE_NOSE_MIN_PROTRUSION
+    if x >= WEDGE_TAPER_LENGTH:
+        return WEDGE_NOSE_MAX_PROTRUSION
+    return WEDGE_NOSE_MIN_PROTRUSION + (WEDGE_NOSE_MAX_PROTRUSION - WEDGE_NOSE_MIN_PROTRUSION) * (
+        x / WEDGE_TAPER_LENGTH
+    )
+
+
+def unified_wedge_section(protrusion):
+    """Return the simple (q,z) cross-section of the one-piece wedge.
+
+    The section deliberately fills the open mouth below the throat so the nose
+    and dovetail are one continuous solid. Above the throat the positive-q
+    boundary follows the retained dovetail envelope while the negative-q nose
+    continues upward in the open workpiece channel.
+    """
+    nose_q = -float(protrusion)
+    apex_q, apex_z = MALE_TRACK_PROFILE[2]
+    back_top_q, back_top_z = MALE_TRACK_PROFILE[3]
+    return [
+        (nose_q, 0.0),
+        (back_top_q, 0.0),
+        (back_top_q, back_top_z),
+        (apex_q, apex_z),
+        (WEDGE_THROAT_LEDGE, WEDGE_THROAT_TOP_Z),
+        (0.0, WEDGE_THROAT_TOP_Z),
+        (0.0, WEDGE_NOSE_HEIGHT),
+        (nose_q, WEDGE_NOSE_HEIGHT),
+    ]
+
+
 def build_single_wedge():
-    base = extrude_yz(wedge_base_profile(), 0.0, WEDGE_LENGTH, "male dovetail wedge track")
-    low_connector = extrude_xy(
-        wedge_nose_points(WEDGE_BASE_OVERLAP),
-        0.0,
-        4.9,
-        "low nose connector inside the track mouth",
-    )
-    tall_nose = extrude_xy(
-        wedge_nose_points(0.0),
-        0.0,
-        WEDGE_NOSE_HEIGHT,
-        "tall tapered clamping nose outside the track mouth",
-    )
-    return add_all([base, low_connector, tall_nose], "single wedge clamp")
+    """Build the wedge as one lofted manifold instead of a union of blocks.
+
+    Boolean union of the old rectangular connector and the sloped dovetail left
+    0.05 to 0.25 mm artifact edges. Lofting the complete cross-section removes
+    those artifacts by construction while preserving the same printed envelope.
+    """
+    x_stations = (0.0, WEDGE_TAPER_LENGTH, WEDGE_LENGTH)
+    rings = []
+    vertices = []
+    for x in x_stations:
+        section = unified_wedge_section(wedge_nose_protrusion_at_x(x))
+        ring = []
+        for q, z in section:
+            ring.append(len(vertices))
+            vertices.append((float(x), float(q), float(z)))
+        rings.append(ring)
+
+    vertex_count = len(rings[0])
+    triangles = []
+    for ring_index in range(len(rings) - 1):
+        for index in range(vertex_count):
+            a = rings[ring_index][index]
+            b = rings[ring_index][(index + 1) % vertex_count]
+            c = rings[ring_index + 1][(index + 1) % vertex_count]
+            d = rings[ring_index + 1][index]
+            triangles.extend(((a, b, c), (a, c, d)))
+
+    first_section = unified_wedge_section(wedge_nose_protrusion_at_x(x_stations[0]))
+    for tri in triangulate([first_section], allow_convex=False):
+        triangles.append(tuple(rings[0][int(index)] for index in reversed(tri)))
+    last_section = unified_wedge_section(wedge_nose_protrusion_at_x(x_stations[-1]))
+    for tri in triangulate([last_section], allow_convex=False):
+        triangles.append(tuple(rings[-1][int(index)] for index in tri))
+
+    vertex_array = np.asarray(vertices, dtype=np.float32)
+    triangle_array = np.asarray(triangles, dtype=np.uint32)
+    signed_volume_times_six = 0.0
+    for face in triangle_array:
+        a, b, c = (vertex_array[int(index)] for index in face)
+        signed_volume_times_six += float(np.dot(a, np.cross(b, c)))
+    if signed_volume_times_six < 0.0:
+        triangle_array = triangle_array[:, ::-1]
+
+    solid = Manifold(Mesh(vert_properties=vertex_array, tri_verts=triangle_array))
+    return check_solid(solid, "single unified wedge clamp")
 
 
 def wedge_print_offsets():
@@ -690,6 +817,84 @@ def intersection_volume(first, second):
     return max(0.0, float(result.volume()))
 
 
+def horizontal_insertion_matrix(position):
+    return translation_matrix((position, H_CHANNEL_Y1, 0.0))
+
+
+def vertical_insertion_matrix(position):
+    return (
+        (0.0, -1.0, 0.0, V_CHANNEL_X0),
+        (1.0, 0.0, 0.0, position),
+        (0.0, 0.0, 1.0, 0.0),
+    )
+
+
+def insertion_sweep_audit(body_solid, single_wedge_solid, step_mm=0.25):
+    """Boolean-sweep both wedges along the documented rigid insertion stroke."""
+    start = TRACK_FUNCTIONAL_END
+    finish = ASSEMBLY_HORIZ_X0
+    steps = int(round((start - finish) / step_mm))
+    horizontal = []
+    vertical = []
+    max_h = 0.0
+    max_v = 0.0
+    for index in range(steps + 1):
+        position = start - step_mm * index
+        if index == steps:
+            position = finish
+        h_wedge = transform_solid(single_wedge_solid, horizontal_insertion_matrix(position))
+        v_wedge = transform_solid(single_wedge_solid, vertical_insertion_matrix(position))
+        h_overlap = round(intersection_volume(body_solid, h_wedge), 9)
+        v_overlap = round(intersection_volume(body_solid, v_wedge), 9)
+        horizontal.append({"position_mm": round(position, 6), "body_intersection_mm3": h_overlap})
+        vertical.append({"position_mm": round(position, 6), "body_intersection_mm3": v_overlap})
+        max_h = max(max_h, h_overlap)
+        max_v = max(max_v, v_overlap)
+    if max_h > 0.0 or max_v > 0.0:
+        raise RuntimeError(
+            "wedge insertion sweep collision: horizontal max "
+            + str(max_h)
+            + " mm3, vertical max "
+            + str(max_v)
+            + " mm3"
+        )
+    return {
+        "path": "thin end first from the open outer end at 180 mm to the nominal assembled position at 70 mm",
+        "step_mm": step_mm,
+        "positions_per_arm": steps + 1,
+        "start_mm": start,
+        "finish_mm": finish,
+        "horizontal_max_intersection_mm3": max_h,
+        "vertical_max_intersection_mm3": max_v,
+        "result": "0.0 mm3 body-to-wedge overlap at every swept insertion position for both arms",
+        "endpoint_samples": {
+            "horizontal": [horizontal[0], horizontal[-1]],
+            "vertical": [vertical[0], vertical[-1]],
+        },
+    }
+
+
+def workpiece_contact_probe_metadata():
+    probes = []
+    for thickness in (STOCK_MIN_MM, 18.0, STOCK_MAX_MM):
+        required_protrusion = CHANNEL_WIDTH - thickness
+        if required_protrusion < WEDGE_NOSE_MIN_PROTRUSION or required_protrusion > WEDGE_NOSE_MAX_PROTRUSION:
+            raise RuntimeError("stock thickness outside wedge nose contact range")
+        station = WEDGE_TAPER_LENGTH * (required_protrusion - WEDGE_NOSE_MIN_PROTRUSION) / (
+            WEDGE_NOSE_MAX_PROTRUSION - WEDGE_NOSE_MIN_PROTRUSION
+        )
+        probes.append(
+            {
+                "stock_thickness_mm": thickness,
+                "open_channel_gap_mm": required_protrusion,
+                "wedge_contact_protrusion_mm": required_protrusion,
+                "taper_station_mm_from_thin_end": round(station, 6),
+                "result": "the tapered nose has a real contact plane exactly matching the open channel gap",
+            }
+        )
+    return probes
+
+
 def solid_bounds(solid):
     vertices, _faces = mesh_arrays(solid, "temporary bounds mesh")
     return bounds_for_vertices(vertices)
@@ -717,6 +922,7 @@ def main():
             + str(overlap_ww)
             + " mm3"
         )
+    insertion_audit = insertion_sweep_audit(body_solid, single_wedge_solid)
 
     solids = {
         "miterlock_square_body.stl": body_solid,
@@ -754,6 +960,16 @@ def main():
             "overall_plan_size": [BODY_LENGTH, BODY_LENGTH],
             "arm_width": ARM_WIDTH,
             "height": BODY_HEIGHT,
+            "maximum_height_with_end_lintels": END_LINTEL_TOP_Z,
+            "raised_end_lintels": {
+                "count": 2,
+                "start_x_or_y": END_LINTEL_START,
+                "clearance_soffit_minimum_z": END_LINTEL_CLEAR_Z,
+                "soffit_peak_z": END_LINTEL_PEAK_Z,
+                "top_z": END_LINTEL_TOP_Z,
+                "side_overlap_per_side": END_LINTEL_SIDE_OVERLAP,
+                "printability": "the corrugated lower soffit uses only vertical and exact 45 degree faces, so it reconnects each open channel without a horizontal downward surface",
+            },
             "outer_miter_shoulder": {
                 "flat_length_each_edge": OUTER_MITER_FLAT,
                 "shoulder_length": round(OUTER_MITER_FLAT * math.sqrt(2.0), 3),
@@ -773,8 +989,8 @@ def main():
             },
             "workpiece_channel": {
                 "width": CHANNEL_WIDTH,
-                "functional_length_before_end_bridge": CHANNEL_BRIDGE_END - H_CHANNEL_X0,
-                "end_bridge": "the last 5 mm of each channel is solid so the outer rails remain one connected body; the wedge track insertion mouths stay open",
+                "open_length": CHANNEL_OPEN_END - H_CHANNEL_X0,
+                "open_end": "each channel and dovetail track opens through the outer end plane at 180 mm, so the documented rigid wedge insertion path is unobstructed",
                 "horizontal_bounds_y": [H_CHANNEL_Y0, H_CHANNEL_Y1],
                 "vertical_bounds_x": [V_CHANNEL_X0, V_CHANNEL_X1],
                 "stock_range": [STOCK_MIN_MM, STOCK_MAX_MM],
@@ -798,7 +1014,7 @@ def main():
             "back_height": TRACK_BACK_HEIGHT,
             "depth": TRACK_DEPTH,
             "designed_normal_clearance": TRACK_CLEARANCE,
-            "clearance_note": "0.25 mm nominal clearance on the mating roof and back surfaces; the bed-open bottom is a bearing plane rather than an enclosed clearance surface",
+            "clearance_note": "0.25 mm nominal clearance on the mating roof and back surfaces; the open mouth throat is not a mating roof surface and the bed-open bottom is a bearing plane rather than an enclosed clearance surface",
         },
         "wedges": {
             "count_in_stl": 2,
@@ -808,6 +1024,10 @@ def main():
             "nose_height": WEDGE_NOSE_HEIGHT,
             "clamping_stock_range": [STOCK_MIN_MM, STOCK_MAX_MM],
             "capacity_equation": "channel gap = 30 - stock thickness; wedge nose protrusion spans exactly 5 to 18 mm for 25 to 12 mm stock",
+            "construction": "single lofted manifold with a unified mouth throat; no separately unioned rectangular connector and no sub-millimeter union-step artifact",
+            "throat_top_z": WEDGE_THROAT_TOP_Z,
+            "throat_ledge_width": WEDGE_THROAT_LEDGE,
+            "workpiece_contact_probes": workpiece_contact_probe_metadata(),
             "single_wedge_mesh_stats": single_stats,
             "orientation_note": "both printed wedges are identical; one is used flat in the horizontal arm and the second is rotated 90 degrees in plan for the vertical arm",
         },
@@ -820,6 +1040,7 @@ def main():
             "intersection_method": "manifold3d exact boolean intersection of the generated solids before export",
             "result": "0.0 mm3 overlap for every mating pair in the nominal CAD assembly",
         },
+        "insertion_sweep_validation": insertion_audit,
         "tolerances": {
             "wedge_track_clearance": "0.25 mm nominal normal clearance on mating track roof and back surfaces",
             "fdm_fit_note": "the 0.25 mm allowance is a designed sliding clearance before printer variation, not a measured printed fit",

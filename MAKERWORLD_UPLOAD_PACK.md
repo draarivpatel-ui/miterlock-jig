@@ -39,10 +39,10 @@ The workpiece channel is 30 mm wide. The tapered wedge nose spans 5 to 18 mm of 
 - Integral captive alignment fences cannot be misplaced during a glue-up.
 - Open corner relief reduces glue contamination at the exact reference corner.
 - Bed-open dovetail tracks avoid enclosed support cavities and hidden horizontal roofs.
-- End bridges keep the body one connected printable part while leaving the wedge insertion mouths open.
+- Raised corrugated end lintels keep the body one connected printable part while leaving the complete wedge insertion path open.
 - 45 degree shoulder supports fast visual miter checks.
 - Body and wedges print flat on z = 0 with zero supports.
-- Generated assembly validation reports 0.0 mm3 boolean overlap for every mating pair.
+- Generated assembly validation reports 0.0 mm3 boolean overlap for every mating pair, and the full thin-end-first insertion sweep reports 0.0 mm3 collision in CAD. Neither result is a measured printed-fit claim.
 
 ### Included files
 
@@ -76,19 +76,19 @@ Supplementary CAD imagery, clearly labeled and never printed-part evidence.
 2. Test wedge insertion force and rock in both tracks before printing or using a full set.
 3. Place the two stock pieces on edge in the 30 mm channels.
 4. Seat the stock against the integral fixed reference faces.
-5. Insert each wedge thin end first and drive it only until the nose seats firmly.
+5. Insert each wedge thin end first through the open outer end and drive it only until the nose seats firmly.
 6. Do not hammer the wedges. Hand pressure is enough for alignment.
 7. Check squareness with a trusted reference before glue cure.
-8. Release the wedges straight back through the insertion ends.
+8. Release the wedges straight back through the same open outer ends.
 
 ### Design dimensions
 
 | Dimension | Value |
 | --- | ---: |
-| Body envelope | 180 x 180 x 20 mm |
+| Body envelope | 180 x 180 mm in plan, 20 mm nominal body height, 22 mm at the raised end lintels |
 | Arm width | 72 mm |
 | Channel width | 30 mm |
-| Channel length before end bridge | 155 mm |
+| Open channel length | 160 mm |
 | Stock capacity across channel | 12 to 25 mm |
 | Open gap after seating stock | 18 to 5 mm |
 | Wedge nose protrusion range | 5 to 18 mm |
@@ -118,7 +118,7 @@ Creative Commons Attribution, or Creative Commons Attribution NonCommercial if y
 
 ## Contest and AI-use context
 
-This entry targets the third MakerWorld Jigs Contest. The indexed contest context lists a Bambu Lab H2S plus `$1,990` in prizes and a Jan 11, 2027 closing date.
+This entry targets the Jigs Design Challenge. The indexed contest context lists a Bambu Lab H2S as the Best Overall prize and `$1,990` as the gift-card prize total, with a Jan 11, 2027 closing date.
 
 AI assistance note. This draft was produced with AI-assisted parametric scripting. Indexed contest guidance says direct text-or-image-to-3D AI output is ineligible, while narrower manual AI assistance is not defined. Confirm the live MakerWorld rule before publishing.
 
@@ -129,7 +129,7 @@ AI assistance note. This draft was produced with AI-assisted parametric scriptin
 - [ ] The 3MF plate was opened in the slicer and the body and wedge orientations were checked.
 - [ ] The body and wedges were printed in the documented orientations.
 - [ ] No printed material protruded below the workpiece-contact plane.
-- [ ] Both wedges inserted without forcing and slid through the full track length.
+- [ ] Both wedges inserted thin end first through the open outer ends without forcing and slid through the full documented insertion stroke.
 - [ ] Track rock and wedge retention were measured on the printed assembly.
 - [ ] 12 mm, 18 mm, and 25 mm stock tests were physically clamped.
 - [ ] A trusted square confirmed the clamped test corner.
