@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Offline clamping-capacity and squareness companion for the MiterLock 45/90 printable corner jig.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#101613">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%2349c6a5' d='M8 8h24v24h24v24H8z'/%3E%3Cpath fill='%23e6a23c' d='M20 20h12v12H20z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+  <title>MiterLock 45/90</title>
+</head>
+<body>
+  <header class="hero">
+    <h1>MiterLock 45/90</h1>
+    <div class="hero-proof" aria-label="CAD design proof points">
+      <span><strong>0</strong> supports</span>
+      <span><strong>0.25 mm</strong> track clearance</span>
+      <span><strong>0.0 mm3</strong> mating overlap</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="workbench" aria-labelledby="companion-title">
+      <div class="visual-shell">
+        <div class="section-heading">
+          <h2 id="companion-title">Clamping capacity and squareness</h2>
+          <output id="capacityOutput" class="capacity-output" for="stockWidth stockWidthNumber">18.0 mm stock, 12.0 mm gap</output>
+        </div>
+
+        <svg id="jigSvg" class="jig-svg" viewBox="0 0 560 560" role="img" aria-labelledby="svgTitle svgDesc">
+          <title id="svgTitle">Top-view diagram of the MiterLock corner clamping jig</title>
+          <desc id="svgDesc">The L-shaped printable body, fixed reference fences, workpiece channels, wedge tracks, wedges, stock rectangles, and squareness deviation vector update from the controls.</desc>
+          <defs>
+            <pattern id="gridPattern" width="26.5" height="26.5" patternUnits="userSpaceOnUse">
+              <path d="M 26.5 0 L 0 0 0 26.5" fill="none" stroke="rgba(117, 143, 128, 0.16)" stroke-width="0.7"/>
+            </pattern>
+            <marker id="arrowTip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#e6a23c"></path>
+            </marker>
+          </defs>
+          <rect class="svg-grid" width="560" height="560" fill="url(#gridPattern)"></rect>
+          <g id="staticLayer"></g>
+          <g id="wedgeLayer"></g>
+          <g id="stockLayer"></g>
+          <g id="markupLayer"></g>
+        </svg>
+      </div>
+
+      <aside class="control-shell" aria-labelledby="setup-title">
+        <h2 id="setup-title">Setup</h2>
+        <form id="controlForm" novalidate>
+          <div class="control-block">
+            <div class="control-label-row">
+              <label for="stockWidth">Stock width in channel</label>
+              <div class="unit-input">
+                  <input id="stockWidthNumber" name="stockWidthNumber" type="number" min="12" max="25" step="0.1" value="18" inputmode="decimal" aria-label="Stock width in millimeters">
+                <span>mm</span>
+              </div>
+            </div>
+            <input id="stockWidth" name="stockWidth" type="range" min="12" max="25" step="0.1" value="18">
+            <div class="range-scale" aria-hidden="true"><span>12</span><span>18</span><span>25 mm</span></div>
+          </div>
+
+          <div class="control-block">
+            <div class="control-label-row">
+              <label for="deviation">Reference deviation over 120 mm</label>
+              <div class="unit-input">
+                <input id="deviationNumber" name="deviationNumber" type="number" min="0" max="0.5" step="0.01" value="0.10" inputmode="decimal" aria-label="Reference deviation in millimeters">
+                <span>mm</span>
+              </div>
+            </div>
+            <input id="deviation" name="deviation" type="range" min="0" max="0.5" step="0.01" value="0.10">
+            <div class="range-scale" aria-hidden="true"><span>0</span><span>0.25</span><span>0.50 mm</span></div>
+          </div>
+
+          <div class="control-block">
+            <div class="control-label-row">
+              <label for="stockLength">Stock length from corner</label>
+              <div class="unit-input">
+                <input id="stockLengthNumber" name="stockLengthNumber" type="number" min="80" max="155" step="1" value="120" inputmode="numeric" aria-label="Stock length in millimeters">
+                <span>mm</span>
+              </div>
+            </div>
+            <input id="stockLength" name="stockLength" type="range" min="80" max="155" step="1" value="120">
+            <div class="range-scale" aria-hidden="true"><span>80</span><span>120</span><span>155 mm</span></div>
+          </div>
+
+          <div class="button-row" aria-label="Stock width presets">
+            <button type="button" class="preset-button" data-stock="12">12 mm frame stock</button>
+            <button type="button" class="preset-button" data-stock="18">18 mm cabinet stock</button>
+            <button type="button" class="preset-button" data-stock="25">25 mm thick stock</button>
+          </div>
+
+          <button type="button" id="judgeDemo" class="judge-button">Run the 30 second judge demo</button>
+          <div class="demo-progress" aria-hidden="true"><span id="demoProgress"></span></div>
+        </form>
+
+        <section class="proof-card" aria-labelledby="proof-title">
+          <h2 id="proof-title">Live proof</h2>
+          <div id="proofLive" aria-live="polite">
+            <p id="proofStatus" class="proof-status">18.0 mm stock uses the 12.0 mm wedge protrusion station.</p>
+          </div>
+          <dl class="proof-grid">
+            <div><dt>Open channel gap</dt><dd id="gapMetric">12.00 mm</dd></div>
+            <div><dt>Required taper station</dt><dd id="stationMetric">38.1 mm</dd></div>
+            <div><dt>Track sliding clearance</dt><dd>0.25 mm CAD</dd></div>
+            <div><dt>Mating-part overlap</dt><dd>0.0 mm3 CAD</dd></div>
+            <div><dt>Angle error estimate</dt><dd id="angleMetric">0.048 deg</dd></div>
+            <div><dt>End bridge margin</dt><dd id="bridgeMetric">35 mm</dd></div>
+          </dl>
+          <p class="evidence-note">CAD geometry model only. Printed fit, squareness, and clamping force remain physical-measurement gates.</p>
+        </section>
+      </aside>
+    </section>
+
+    <section class="geometry-strip" aria-labelledby="geometry-title">
+      <h2 id="geometry-title">What the jig carries in one print</h2>
+      <div class="geometry-rows">
+        <article>
+          <h3>Corner relief</h3>
+          <p>An 8 mm open pocket breaks the exact inside corner so glue squeeze-out has somewhere to go while the long straight reference faces remain available.</p>
+        </article>
+        <article>
+          <h3>Bed-open dovetail tracks</h3>
+          <p>Each side-opening track uses a 0.25 mm nominal clearance and steep printable roof faces, with no enclosed floor or hidden horizontal roof.</p>
+        </article>
+        <article>
+          <h3>Captive alignment fences</h3>
+          <p>The 90 degree reference fences are integral to the one-piece L body, so there is no loose fence, screw, spring, or metal insert to lose.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

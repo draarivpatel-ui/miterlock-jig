@@ -1,0 +1,255 @@
+{
+  "units": "mm",
+  "coordinate_system": "origin at the outer body corner before the 45 degree shoulder; x along the horizontal arm, y along the vertical arm, z up",
+  "generator": {
+    "geometry_kernel": "manifold3d",
+    "array_dependency": "numpy",
+    "circular_segments": 96
+  },
+  "body": {
+    "overall_plan_size": [
+      180.0,
+      180.0
+    ],
+    "arm_width": 72.0,
+    "height": 20.0,
+    "outer_miter_shoulder": {
+      "flat_length_each_edge": 28.0,
+      "shoulder_length": 39.598,
+      "angle_to_outer_reference_edges": 45.0,
+      "note": "integral vertical shoulder for checking a mitered end before clamping"
+    },
+    "inner_reference_faces": {
+      "horizontal_arm_fixed_face_y": 20.0,
+      "vertical_arm_fixed_face_x": 52.0,
+      "captive_alignment_fence": "both alignment fences are integral to the one-piece body, so no loose fence or fastener can detach in use"
+    },
+    "glue_squeezeout_relief": {
+      "type": "open corner circular relief pocket",
+      "center": [
+        52.0,
+        20.0
+      ],
+      "radius": 8.0,
+      "note": "relieves the first few millimeters of both fixed reference faces while leaving long straight reference runs"
+    },
+    "workpiece_channel": {
+      "width": 30.0,
+      "functional_length_before_end_bridge": 155.0,
+      "end_bridge": "the last 5 mm of each channel is solid so the outer rails remain one connected body; the wedge track insertion mouths stay open",
+      "horizontal_bounds_y": [
+        20.0,
+        50.0
+      ],
+      "vertical_bounds_x": [
+        22.0,
+        52.0
+      ],
+      "stock_range": [
+        12.0,
+        25.0
+      ],
+      "open_gap_range_after_stock": [
+        5.0,
+        18.0
+      ]
+    },
+    "below_z0_rule": "all body vertices are at z = 0 or above; zero material protrudes below z = 0 anywhere, including the workpiece-contact footprint"
+  },
+  "dovetail_tracks": {
+    "count": 2,
+    "type": "side-opening single-sided dovetail wedge-clamp track",
+    "printability": "bed-open lower boundary plus steep or 45 degree roof faces; no internal horizontal roof and no support cavity floor",
+    "functional_length": 120.0,
+    "insertion_end": "outer open end of each arm at x or y 180 mm",
+    "female_profile_qz": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        8.0,
+        0.0
+      ],
+      [
+        8.0,
+        8.0
+      ],
+      [
+        3.0,
+        13.0
+      ],
+      [
+        0.0,
+        5.0
+      ]
+    ],
+    "male_profile_qz": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.25,
+        4.954666
+      ],
+      [
+        3.097758,
+        12.548688
+      ],
+      [
+        7.75,
+        7.896447
+      ],
+      [
+        7.75,
+        0.0
+      ]
+    ],
+    "mouth_height": 5.0,
+    "maximum_internal_height": 13.0,
+    "back_height": 8.0,
+    "depth": 8.0,
+    "designed_normal_clearance": 0.25,
+    "clearance_note": "0.25 mm nominal clearance on the mating roof and back surfaces; the bed-open bottom is a bearing plane rather than an enclosed clearance surface"
+  },
+  "wedges": {
+    "count_in_stl": 2,
+    "single_wedge_length": 100.0,
+    "taper_length": 90.0,
+    "nose_protrusion_range": [
+      5.0,
+      18.0
+    ],
+    "nose_height": 16.0,
+    "clamping_stock_range": [
+      12.0,
+      25.0
+    ],
+    "capacity_equation": "channel gap = 30 - stock thickness; wedge nose protrusion spans exactly 5 to 18 mm for 25 to 12 mm stock",
+    "single_wedge_mesh_stats": {
+      "triangles": 58,
+      "volume_mm3": 26810.559,
+      "surface_area_mm2": 8734.166,
+      "connected_shells": 1
+    },
+    "orientation_note": "both printed wedges are identical; one is used flat in the horizontal arm and the second is rotated 90 degrees in plan for the vertical arm"
+  },
+  "assembly_validation": {
+    "horizontal_wedge_start_xy": [
+      70.0,
+      50.0
+    ],
+    "vertical_wedge_start_xy": [
+      22.0,
+      70.0
+    ],
+    "horizontal_body_intersection_mm3": 0.0,
+    "vertical_body_intersection_mm3": 0.0,
+    "wedge_to_wedge_intersection_mm3": 0.0,
+    "intersection_method": "manifold3d exact boolean intersection of the generated solids before export",
+    "result": "0.0 mm3 overlap for every mating pair in the nominal CAD assembly"
+  },
+  "tolerances": {
+    "wedge_track_clearance": "0.25 mm nominal normal clearance on mating track roof and back surfaces",
+    "fdm_fit_note": "the 0.25 mm allowance is a designed sliding clearance before printer variation, not a measured printed fit",
+    "recommended_calibration": "print one wedge and track segment first, then measure insertion force, rock, and stock clamping before a full glue-up"
+  },
+  "print_settings": {
+    "materials": [
+      "PETG",
+      "PLA+"
+    ],
+    "layer_height": "0.2 mm",
+    "walls": 5,
+    "top_bottom_layers": 7,
+    "infill": "30% gyroid",
+    "supports": "none",
+    "brim": "not required on a well tuned bed",
+    "orientation": "body flat on its bottom face; both wedges flat as exported in miterlock_wedge_x2.stl"
+  },
+  "zero_support_build_plate": {
+    "file": "miterlock_zero_support_plate.3mf",
+    "bed_size": [
+      220.0,
+      220.0
+    ],
+    "arrangement_note": "body and both wedge copies are pre-oriented for flat zero-support printing; CAD arrangement only, not physical print evidence",
+    "parts": [
+      {
+        "object_name": "square body flat on bottom face",
+        "source_stl": "miterlock_square_body.stl",
+        "target_minimum_corner": [
+          8.0,
+          8.0,
+          0.0
+        ],
+        "bbox_min": [
+          8.0,
+          8.0,
+          0.0
+        ],
+        "bbox_max": [
+          188.0,
+          188.0,
+          20.0
+        ],
+        "triangles": 300
+      },
+      {
+        "object_name": "wedge copy one flat on bottom face",
+        "source_stl": "miterlock_wedge_x2.stl",
+        "target_minimum_corner": [
+          8.0,
+          192.0,
+          0.0
+        ],
+        "bbox_min": [
+          8.0,
+          192.0,
+          0.0
+        ],
+        "bbox_max": [
+          108.0,
+          217.75,
+          16.0
+        ],
+        "triangles": 58
+      },
+      {
+        "object_name": "wedge copy two flat on bottom face",
+        "source_stl": "miterlock_wedge_x2.stl",
+        "target_minimum_corner": [
+          112.0,
+          192.0,
+          0.0
+        ],
+        "bbox_min": [
+          112.0,
+          192.0,
+          0.0
+        ],
+        "bbox_max": [
+          212.0,
+          217.75,
+          16.0
+        ],
+        "triangles": 58
+      }
+    ]
+  },
+  "mesh_stats": {
+    "miterlock_square_body.stl": {
+      "triangles": 300,
+      "volume_mm3": 217790.816,
+      "surface_area_mm2": 52989.223,
+      "connected_shells": 1
+    },
+    "miterlock_wedge_x2.stl": {
+      "triangles": 116,
+      "volume_mm3": 53621.119,
+      "surface_area_mm2": 17468.333,
+      "connected_shells": 2
+    }
+  }
+}

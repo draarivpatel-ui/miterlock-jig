@@ -1,0 +1,11 @@
+{
+  "name": "miterlock-verification",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Offline verification suite for the MiterLock 45/90 parametric jig project.",
+  "scripts": {
+    "test": "node --test tests/verify_miterlock.mjs"
+  },
+  "devDependencies": {}
+}
