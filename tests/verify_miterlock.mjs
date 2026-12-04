@@ -529,6 +529,21 @@ test("interactive companion has required offline structure and accessible judge 
   const html = readText("index.html");
   const css = readText("styles.css");
   const js = readText("app.js");
+  const socialTags = [
+    '<meta property="og:title" content="MiterLock 45/90">',
+    '<meta property="og:description" content="Zero-hardware printable corner clamping jig with CAD-checked clearances, zero-support orientation, and an offline companion.">',
+    '<meta property="og:url" content="https://aariv.xyz/miterlock-jig/">',
+    '<meta property="og:image" content="https://aariv.xyz/miterlock-jig/docs/og-preview.png">',
+    '<meta property="og:image:width" content="1200">',
+    '<meta property="og:image:height" content="630">',
+    '<meta property="og:image:alt" content="CAD render social preview of the MiterLock 45/90 corner clamping jig with key design numbers.">',
+    '<meta name="twitter:card" content="summary_large_image">',
+    '<meta name="twitter:image" content="https://aariv.xyz/miterlock-jig/docs/og-preview.png">',
+    '<meta name="twitter:image:alt" content="CAD render social preview of the MiterLock 45/90 corner clamping jig with key design numbers.">',
+  ];
+  for (const tag of socialTags) {
+    assert.ok(html.includes(tag), `missing social metadata: ${tag}`);
+  }
   assert.match(html, /<script src="app\.js" defer><\/script>/);
   assert.match(html, /<link rel="stylesheet" href="styles\.css">/);
   assert.match(html, /id="judgeDemo" class="judge-button">Run the 30 second judge demo<\/button>/);
@@ -569,8 +584,12 @@ test("documentation is honest, ASCII-only, offline, and privacy clean", () => {
     assert.doesNotMatch(content, privatePath, `${file} contains a private path or email address`);
   }
 
-  const offlineFiles = ["index.html", "styles.css", "app.js"].map(readText).join("\n");
-  assert.doesNotMatch(offlineFiles, /https:\/\//, "companion references an external secure network URL");
+  const htmlWithoutSocialMeta = readText("index.html")
+    .split("\n")
+    .filter((line) => !/^\s*<meta\s+(?:property="og:[^"]+"|name="twitter:[^"]+")[^>]*>\s*$/.test(line))
+    .join("\n");
+  const offlineFiles = [htmlWithoutSocialMeta, readText("styles.css"), readText("app.js")].join("\n");
+  assert.doesNotMatch(offlineFiles, /https:\/\//, "companion references an external secure network URL outside social metadata");
   assert.doesNotMatch(offlineFiles, /url\(\s*['\"]?https?/i, "CSS loads a network asset");
 
   const uploadPack = readText("MAKERWORLD_UPLOAD_PACK.md");
@@ -601,6 +620,13 @@ test("CAD hero render exists and carries the visual honesty label", () => {
   assert.equal(data.subarray(1, 4).toString("ascii"), "PNG", "hero render is not a PNG");
   assert.ok(data.length > 100000, "hero render is unexpectedly small");
   assert.ok(data.includes(Buffer.from("CAD RENDER - NOT A PRINTED PART PHOTO", "ascii")), "hero render lacks the honesty label metadata");
+
+  const social = readFileSync(path.join(root, "docs/og-preview.png"));
+  assert.equal(social.subarray(1, 4).toString("ascii"), "PNG", "social preview is not a PNG");
+  assert.equal(social.readUInt32BE(16), 1200, "social preview width is not 1200");
+  assert.equal(social.readUInt32BE(20), 630, "social preview height is not 630");
+  assert.ok(social.length > 100000, "social preview is unexpectedly small");
+  assert.ok(social.includes(Buffer.from("CAD RENDER - NOT A PRINTED PART PHOTO", "ascii")), "social preview lacks the honesty label metadata");
 });
 
 test("package.json uses the required test command", () => {
