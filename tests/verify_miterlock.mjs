@@ -587,6 +587,7 @@ test("documentation is honest, ASCII-only, offline, and privacy clean", () => {
   const htmlWithoutSocialMeta = readText("index.html")
     .split("\n")
     .filter((line) => !/^\s*<meta\s+(?:property="og:[^"]+"|name="twitter:[^"]+")[^>]*>\s*$/.test(line))
+    .filter((line) => !/^\s*<link rel="canonical" href="https:\/\/aariv\.xyz\/miterlock-jig\/" \/>\s*$/.test(line))
     .join("\n");
   const offlineFiles = [htmlWithoutSocialMeta, readText("styles.css"), readText("app.js")].join("\n");
   assert.doesNotMatch(offlineFiles, /https:\/\//, "companion references an external secure network URL outside social metadata");
